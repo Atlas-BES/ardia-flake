@@ -1,0 +1,66 @@
+name: Update flake
+
+# Finds the newest Ardia release with Linux builds via ./update-flake.sh and
+# refreshes the nixpkgs lock. Changes are pushed directly to main.
+
+on:
+  schedule:
+    # Daily at 06:00 UTC (Ardia publishes nightlies, so check often)
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-flake
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Update Ardia + nixpkgs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v16
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update nixpkgs lock
+        run: nix flake update nixpkgs
+
+      - name: Update Ardia version and hashes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./update-flake.sh
+
+      - name: Detect changes
+        id: changes
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$(sed -n 's/^[[:space:]]*version = "\(.*\)";/\1/p' flake.nix)" >> "$GITHUB_OUTPUT"
+            echo "--- git status ---"
+            git status --short
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No changes."
+          fi
+
+      - name: Commit and push
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add flake.nix flake.lock
+          git commit -m "Update Ardia to ${{ steps.changes.outputs.version }}"
+          git push
+
+      - name: Report result
+        if: steps.changes.outputs.changed != 'true'
+        run: echo "Already up to date — nothing to do."
