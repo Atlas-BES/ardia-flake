@@ -14,7 +14,7 @@
       systems = [ "x86_64-linux" ];
       forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-      version = "0.2.52-nightly.5";
+      version = "0.2.52-nightly.7";
       tag = "v${version}";
       release = "https://github.com/ardia-browser/ardia/releases/download/${tag}";
 
@@ -23,12 +23,12 @@
       # and copy the hashes it reports here.
       browserSrc = {
         url = "${release}/Ardia-${version}-linux-x64.tar.xz";
-        hash = "sha256-3k68m9mOKV6aoQEfV34sECKWZXi6+axIPD8rUkZU9Yk=";
+        hash = "sha256-bGw3pXSiOQEwID8TTNBi9y1SMcSxtq/O678rcUHuOSc=";
       };
 
       cliSrc = {
         url = "${release}/ardia-cli-${version}-linux-x64.tar.gz";
-        hash = "sha256-qhYyoVgYiI9Zr2VQUOLsMKDc9l3pHkJgHm4tthzyyG0=";
+        hash = "sha256-QMfRHPPNX27/zsXE0KOavUb+nk9oUJe7aXk0qcSuB5E=";
       };
 
       # Runtime dependencies of Chromium's own Linux build. Keep this list in
